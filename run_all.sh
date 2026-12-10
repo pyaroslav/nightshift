@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Reproduce every run in the write-up. Needs SENTRY_DSN in .env and the four Ollama models pulled.
+set -a; . ./.env; set +a
+export NIGHTSHIFT_ENV=${NIGHTSHIFT_ENV:-bench}
+# temperature is 0, but repeat runs still differ slightly on a GPU, so everything runs 3 times
+mkdir -p runs/logs
+for v in baseline fixed-tools-only fixed fixed-r2 fixed-r3; do
+  NIGHTSHIFT_SPAN_DUMP=runs/spans-$v.jsonl uv run python run_eval.py --variant $v --reps ${REPS:-3} > runs/logs/$v.log 2>&1
+done
+for v in baseline fixed-r3; do
+  NIGHTSHIFT_SPAN_DUMP=runs/spans-heldout-$v.jsonl uv run python run_eval.py --variant $v --held-out --reps ${REPS:-3} --results-suffix=-heldout > runs/logs/heldout-$v.log 2>&1
+done
+NIGHTSHIFT_SPAN_DUMP=runs/spans-fixed-r3-nothink.jsonl uv run python run_eval.py --variant fixed-r3-nothink --reps ${REPS:-3} --models qwen3:8b gemma4:e4b > runs/logs/nothink.log 2>&1

@@ -1,0 +1,6 @@
+runs/
+runs-old/
+.venv/
+.env
+__pycache__/
+POST.md

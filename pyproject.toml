@@ -1,0 +1,9 @@
+[project]
+name = "nightshift"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.29.0",
+    "rich>=15.0.0",
+    "sentry-sdk>=3.1.0",
+]
