@@ -3,6 +3,20 @@
 An on-call triage agent that runs entirely on local open-weight models (Ollama), traced end to end with
 [Sentry Agent Tracing](https://docs.sentry.io/product/agents/). Built for the DEV x Sentry Agent Tracing Challenge.
 
+![Two model calls from one Sentry trace: 495 input tokens, then 310](figures/hero-495-310.png)
+
+![Walkthrough](demo/nightshift-walkthrough.gif)
+
+| | |
+|---|---|
+| ![Architecture](figures/architecture.png) | ![Correct diagnoses by version](figures/correct-by-version.png) |
+| ![Tool errors in Sentry, before and after](figures/tools-before-after.png) | ![Input tokens per model call](figures/token-drop.png) |
+
+`python make_figures.py` redraws every chart from `results/*.jsonl` and crops and annotates the Sentry
+screenshots; `python demo/build_video.py` cuts the walkthrough video. Both need `matplotlib`, `pillow`,
+`graphviz` and `ffmpeg` on the system Python.
+
+
 An alert fires. Night Shift walks the service dependency graph, reads logs, metrics and deploys through seven
 tools, and submits a root-cause diagnosis. Every incident is synthetic and has a ground-truth answer, so each
 traced run is also scored right or wrong.

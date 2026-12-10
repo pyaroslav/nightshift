@@ -4,3 +4,4 @@ runs-old/
 .env
 __pycache__/
 POST.md
+demo/.build/
