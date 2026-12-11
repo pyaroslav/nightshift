@@ -166,7 +166,7 @@ class Session:
                         # not stored in history: only makes the template render the tool list again
                         send = self.messages + [{"role": "user", "content": "Continue. Reply with a tool call."}]
                     out = llm.chat(self.model, send, schemas, agent_name=AGENT_NAME, power=self.power,
-                                   options=v.options, think=v.think,
+                                   options=v.options, think=v.think, prev_input_tokens=prev_in,
                                    extra_attrs={**tag, "nightshift.step": step,
                                                 "nightshift.tools_reanchored": send is not self.messages})
                     u, msg = out["usage"], out["message"]

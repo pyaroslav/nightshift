@@ -248,7 +248,8 @@ def crop_all():
         d = ImageDraw.Draw(im)
         for box in BOXES.get(name, []):
             d.rounded_rectangle(box, radius=6, outline=RED, width=4)
-        im.crop((SIDEBAR, 0, im.width, im.height)).save(f"screenshots/crop/{name}.jpg", quality=92)
+        left = 210 if name[:2] in ("18", "19", "20") else SIDEBAR  # later captures used a smaller page zoom
+        im.crop((left, 0, im.width, im.height)).save(f"screenshots/crop/{name}.jpg", quality=92)
     print("wrote screenshots/crop/*.jpg")
 
 

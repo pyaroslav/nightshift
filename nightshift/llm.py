@@ -44,7 +44,8 @@ def otel_messages(messages: list[dict]) -> list[dict]:
 
 
 def chat(model: str, messages: list[dict], tools: list[dict], *, agent_name: str, power: GpuPower,
-         options: dict | None = None, think: bool | None = None, extra_attrs: dict | None = None) -> dict:
+         options: dict | None = None, think: bool | None = None, extra_attrs: dict | None = None,
+         prev_input_tokens: int = 0) -> dict:
     system = next((m["content"] for m in messages if m["role"] == "system"), "")
     attrs = {
         "sentry.op": "gen_ai.chat",
@@ -81,6 +82,11 @@ def chat(model: str, messages: list[dict], tools: list[dict], *, agent_name: str
         t1 = time.monotonic()
         msg = data["message"]
         tin, tout = data.get("prompt_eval_count", 0), data.get("eval_count", 0)
+        # The history only grows, so a prompt shorter than the previous one after a tool result means the
+        # chat template stopped rendering something (in practice: the tool definitions). Alert on this.
+        dropped = bool(prev_input_tokens and messages[-1]["role"] == "tool" and 0 < tin < prev_input_tokens)
+        span.set_attributes({"nightshift.tools_dropped": dropped,
+                             "nightshift.input_tokens_delta": tin - prev_input_tokens if prev_input_tokens else 0})
         span.set_attributes({
             "gen_ai.response.model": data.get("model", model),
             "gen_ai.output.messages": json.dumps(otel_messages([msg])),

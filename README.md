@@ -99,3 +99,13 @@ agent. They are not a benchmark of the models.
 ## Licence
 
 MIT
+
+## Monitoring the token drop
+
+Every `gen_ai.chat` span carries `nightshift.tools_dropped` (true when a model call after a tool result has fewer
+input tokens than the call before it) and `nightshift.input_tokens_delta`. In Sentry:
+
+- **Explore → Traces**, query `nightshift.tools_dropped:true`, group by `release`, shows which version of the agent
+  still loses its tools.
+- **Monitors → Metric**, dataset Spans, `count(spans)` where `nightshift.tools_dropped:true`, threshold above 0 in
+  5 minutes, turns the finding into an issue the next time a chat template does this.
