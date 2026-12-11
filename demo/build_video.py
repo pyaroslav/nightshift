@@ -1,4 +1,4 @@
-"""Cut the captioned demo: terminal recording + the same runs' evidence from Sentry.
+"""Cut the captioned demo (mp4 and gif): terminal recording + the same runs' evidence from Sentry.
 
     python demo/build_video.py     # needs ffmpeg, pillow; run make_figures.py first
 """
@@ -119,10 +119,19 @@ add(term, C, "3 of 3 · cheaper", "gemma4:e4b with thinking off",
     ["A different incident: an expired certificate.",
      "Correct in about one second.",
      "Across the benchmark, thinking off costs gemma4 one correct answer in 18 and uses a fifth of the energy."])
+add(still, slide("s5", "The fixes, as Sentry counts them", "Failed tool calls by release: 64, 42, 24, 16, 5",
+                 "screenshots/crop/18-failed-tool-calls-by-release.jpg",
+                 "Sentry Explore, tool spans that did not end ok, grouped by release. Each round of fixes is one release."), 8)
+add(still, slide("s6", "So it cannot come back silently", "A Sentry monitor opened an issue when the tools went missing",
+                 "screenshots/crop/20-monitor-fired.jpg",
+                 "Every model call span carries nightshift.tools_dropped. The monitor counts the spans where it is true."), 8)
 add(still, slide("s4", "Result", "13 of 72 correct before, 42 of 72 after three rounds", "figures/correct-by-version.png",
                  "4 local models × 6 incidents × 3 runs. Code, data and all Sentry screenshots: github.com/pyaroslav/nightshift"), 9)
 
 open(f"{TMP}/list.txt", "w").write("".join(f"file '{os.path.basename(p)}'\n" for p in parts))
 subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-i", f"{TMP}/list.txt", "-c:v", "libx264", "-crf", "20",
                 "-pix_fmt", "yuv420p", "-movflags", "+faststart", "demo/nightshift-walkthrough.mp4"], check=True)
-print("wrote demo/nightshift-walkthrough.mp4")
+subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", "demo/nightshift-walkthrough.mp4", "-vf",
+                "fps=5,scale=1000:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4",
+                "demo/nightshift-walkthrough.gif"], check=True)
+print("wrote demo/nightshift-walkthrough.mp4 and .gif")
