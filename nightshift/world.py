@@ -276,3 +276,12 @@ def score(scenario_key: str, diagnosis: dict | None) -> dict:
     deploy_ok = dep == sc.deploy_id
     return {"submitted": True, "service_ok": service_ok, "deploy_ok": deploy_ok,
             "correct": service_ok and deploy_ok}
+
+
+# Fresh scenarios: written by a separate author who saw only this file, not the agent's prompts or tools,
+# after every version of the agent was frozen. Each version was scored on them once.
+from .world_fresh import FRESH_SCENARIOS  # noqa: E402
+
+FRESH = [s.key for s in FRESH_SCENARIOS]
+for _s in FRESH_SCENARIOS:
+    SCENARIOS[_s.key] = _s

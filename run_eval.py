@@ -32,6 +32,7 @@ def main():
     ap.add_argument("--models", nargs="*", default=MODELS)
     ap.add_argument("--scenarios", nargs="*", default=world.TUNING, help="default: the six tuning scenarios")
     ap.add_argument("--held-out", action="store_true", help="run the two held-out scenarios instead")
+    ap.add_argument("--fresh", action="store_true", help="run the four blind-written scenarios instead")
     ap.add_argument("--no-followups", action="store_true")
     ap.add_argument("--results-suffix", default="")
     ap.add_argument("--reps", type=int, default=1, help="repeat every (model, scenario) this many times")
@@ -40,6 +41,8 @@ def main():
     variant = VARIANTS[a.variant]
     if a.held_out:
         a.scenarios = world.HELD_OUT
+    if a.fresh:
+        a.scenarios = world.FRESH
     sending = telemetry.init(variant.name)
     console.print(f"[bold]Night Shift eval[/] variant={variant.name} sentry={'on' if sending else 'OFF (no SENTRY_DSN)'}")
     power = GpuPower()

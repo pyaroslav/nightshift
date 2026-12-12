@@ -60,6 +60,20 @@ PROMPT_V3 = PROMPT_V2.replace(
    not the other clients it starves. Look for a log line that breaks usage down by client, then check that client.
 3. list_deploys""")
 
+# Round 5, from the traces of "fixed-r4": the new rule was over-applied. On the full-disk incident, where no client
+# is to blame, models named a client anyway; and one model named the database together with the client's deploy.
+PROMPT_V4 = PROMPT_V2.replace(
+    "3. list_deploys",
+    """   A service that cannot get a connection, disk space, memory or quota is a victim, not the cause: follow it
+   to the shared resource it depends on and read that resource's own logs.
+   - If those logs name a client that is using the resource up (a per-client breakdown), that client is the
+     root cause. Check that client's logs and deploys.
+   - If they do not name a client, the resource service itself is the root cause.
+3. list_deploys""").replace(
+    "4. Call submit_diagnosis.",
+    "4. Call submit_diagnosis. root_cause_service and deploy_id must belong together: if you name a deploy, the\n"
+    "   root-cause service is the service that deploy was made on.")
+
 VARIANTS = {
     "baseline": Variant("baseline"),
     # what the baseline traces led to: v2 tools, a procedure in the prompt, one nudge instead of a silent stop
@@ -74,6 +88,9 @@ VARIANTS = {
                         auto_reanchor=True, max_nudges=2, dedupe_calls=True),
     # round 4: one more rule in the prompt, about shared resources that run out
     "fixed-r4": Variant("fixed-r4", toolset="v3", system_prompt=PROMPT_V3, nudge_on_no_tool=True,
+                        auto_reanchor=True, max_nudges=2, dedupe_calls=True),
+    # round 5: the round-4 rule, limited to cases where the resource's own logs name a client
+    "fixed-r5": Variant("fixed-r5", toolset="v3", system_prompt=PROMPT_V4, nudge_on_no_tool=True,
                         auto_reanchor=True, max_nudges=2, dedupe_calls=True),
     # same as fixed-r3 with model "thinking" switched off, to see what the reasoning tokens buy
     "fixed-r3-nothink": Variant("fixed-r3-nothink", toolset="v3", system_prompt=PROMPT_V2, nudge_on_no_tool=True,

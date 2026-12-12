@@ -10,6 +10,11 @@ done
 for v in baseline fixed-r3; do
   NIGHTSHIFT_SPAN_DUMP=runs/spans-heldout-$v.jsonl uv run python run_eval.py --variant $v --held-out --reps ${REPS:-3} --results-suffix=-heldout > runs/logs/heldout-$v.log 2>&1
 done
+# rounds 4 and 5 on the tuned incidents, then four versions on the blind-written incidents
+NIGHTSHIFT_SPAN_DUMP=runs/spans-fixed-r5.jsonl uv run python run_eval.py --variant fixed-r5 --reps ${REPS:-3} > runs/logs/fixed-r5.log 2>&1
+for v in baseline fixed-r3 fixed-r4 fixed-r5; do
+  NIGHTSHIFT_SPAN_DUMP=runs/spans-fresh-$v.jsonl uv run python run_eval.py --variant $v --fresh --reps ${REPS:-3} --results-suffix=-fresh > runs/logs/fresh-$v.log 2>&1
+done
 # round 4: one more prompt rule, on the tuned incidents and on the held-out ones
 NIGHTSHIFT_SPAN_DUMP=runs/spans-fixed-r4.jsonl uv run python run_eval.py --variant fixed-r4 --reps ${REPS:-3} > runs/logs/fixed-r4.log 2>&1
 NIGHTSHIFT_SPAN_DUMP=runs/spans-heldout-fixed-r4.jsonl uv run python run_eval.py --variant fixed-r4 --held-out --reps ${REPS:-3} --results-suffix=-heldout > runs/logs/heldout-fixed-r4.log 2>&1
