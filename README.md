@@ -3,14 +3,16 @@
 An on-call triage agent that runs entirely on local open-weight models (Ollama), traced end to end with
 [Sentry Agent Tracing](https://docs.sentry.io/product/agents/). Built for the DEV x Sentry Agent Tracing Challenge.
 
-![Two model calls from one Sentry trace: 495 input tokens, then 310](figures/hero-495-310.png)
+![Two model calls from one Sentry trace: 495 input tokens, then 310](figures/hero-495-310.png?v=2)
 
-![Walkthrough](demo/nightshift-walkthrough.gif)
+![Summary of the finding](demo/nightshift-teaser.gif)
+
+Full narrated walkthrough (2 min 47 s): [demo/nightshift-walkthrough.mp4](demo/nightshift-walkthrough.mp4)
 
 | | |
 |---|---|
-| ![Architecture](figures/architecture.png) | ![Correct diagnoses by version](figures/correct-by-version.png) |
-| ![Tool errors in Sentry, before and after](figures/tools-before-after.png) | ![Input tokens per model call](figures/token-drop.png) |
+| ![Architecture](figures/architecture.png?v=2) | ![Correct diagnoses by version](figures/correct-by-version.png?v=2) |
+| ![Tool errors in Sentry, before and after](figures/tools-before-after.png?v=2) | ![Input tokens per model call](figures/token-drop.png?v=2) |
 
 `python make_figures.py` redraws every chart from `results/*.jsonl` and builds the composite figures;
 `python demo/build_video.py` cuts the walkthrough GIF and video. Both need `matplotlib`, `pillow`, `graphviz`,
