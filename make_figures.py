@@ -280,18 +280,16 @@ def before_after():
     """Sentry's Tools dashboard for the first and the last release, stacked."""
     names = (("08-baseline-tools-dashboard", "Before  ·  release baseline: 438 tool calls, 64 failed"),
              ("12-fixed-r3-tools-dashboard", "After  ·  release fixed-r3: 777 tool calls, 5 failed"))
-    box, head, pad = (0, 160, 1254, 550), 64, 24
-    w, h = box[2] - box[0], box[3] - box[1]
+    w, h, head, pad = 2000, 688, 96, 36
     canvas = Image.new("RGB", (w + pad * 2, (h + head) * 2 + pad), "white")
     d = ImageDraw.Draw(canvas)
     for i, (name, title) in enumerate(names):
-        im = Image.open(f"screenshots/crop/{name}.jpg").convert("RGB")
-        ImageDraw.Draw(im).rounded_rectangle((632, 178, 790, 214), radius=6, outline=RED, width=4)
+        im = Image.open(f"screenshots/sharp/{name}.png").convert("RGB").crop((0, 0, w, h))
         y = i * (h + head)
-        d.text((pad, y + 16), title, fill=INK, font=font(28))
-        canvas.paste(im.crop(box), (pad, y + head))
+        d.text((pad, y + 26), title, fill=INK, font=font(44))
+        canvas.paste(im, (pad, y + head))
         d.rectangle((pad, y + head, pad + w - 1, y + head + h - 1), outline="#cfcfcf", width=2)
-    canvas.save(f"{OUT}/tools-before-after.png")
+    canvas.save(f"{OUT}/tools-before-after.png", optimize=True)
     print("wrote", f"{OUT}/tools-before-after.png")
 
 
