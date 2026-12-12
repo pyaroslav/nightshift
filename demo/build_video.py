@@ -1,6 +1,9 @@
-"""Cut the captioned demo (mp4 and gif): terminal recording + the same runs' evidence from Sentry.
+"""Cut the captioned demo: terminal recording + the same runs' evidence from Sentry.
 
-    python demo/build_video.py     # needs ffmpeg, pillow; run make_figures.py first
+    python demo/build_video.py     # needs ffmpeg, agg, pillow; run make_figures.py first
+
+Writes a short silent GIF and an mp4. With PIPER_VOICE set to a Piper voice model (.onnx) the mp4 is
+narrated: each part is held until its narration ends. Without it the mp4 is silent too.
 """
 import os, subprocess, textwrap, sys
 from PIL import Image, ImageDraw
@@ -94,6 +97,52 @@ def still(png, secs, out):
                     f"fade=t=in:st=0:d=0.3,fps=30,format=yuv420p", "-c:v", "libx264", "-crf", "18", out], check=True)
 
 
+NARRATION = [
+    "This is Night Shift, an on-call triage agent that runs on local models. Every model call, tool call and token "
+    "count goes to Sentry. This walkthrough shows a failure that never raised an error, and how the traces found it.",
+    "First, the baseline agent, on Mistral Small. Watch the input tokens. The first model call reads four hundred "
+    "ninety-five tokens. The second call comes after a tool result, so its prompt should be longer. It is three "
+    "hundred ten. The run ends with no diagnosis, and nothing reported an error.",
+    "Here is the same failure in Sentry, from a benchmark run. Two model calls in one trace. Four hundred ninety-five "
+    "tokens in, then three hundred ten. The conversation got longer, and the prompt got shorter.",
+    "The cause is the model's chat template in Ollama. After the first tool result, it stops including the tool "
+    "definitions in the prompt. The red line is the baseline. The blue line is the fixed agent, where the prompt "
+    "grows as it should.",
+    "Now the fixed agent. Same model, same incident. After each tool result, the harness re-sends a short user "
+    "message, so the template includes the tools again. Logs are grouped by pattern, so the model can read them. "
+    "This time the diagnosis matches the known root cause, and a follow-up question joins the same conversation "
+    "in Sentry.",
+    "This is a fixed run in Sentry's agent activity view. Four model calls, four tool calls, about six seconds, "
+    "and a correct diagnosis.",
+    "A second incident, an expired certificate, on Gemma four with thinking switched off. It is correct in about "
+    "one second. Across the benchmark, thinking off costs Gemma one correct answer in eighteen, and uses a fifth "
+    "of the energy.",
+    "Each round of fixes is a release in Sentry. Failed tool calls per release went from sixty-four, to forty-two, "
+    "twenty-four, sixteen, and five.",
+    "To stop this coming back silently, every model call span now carries a flag when its input tokens fall after "
+    "a tool result. A Sentry monitor counts those spans. It opened its first issue during a test run.",
+    "The result. Thirteen of seventy-two correct diagnoses before. Forty-two after three rounds of fixes. The "
+    "code, the data and every screenshot are on GitHub.",
+]
+
+
+def dur(path):
+    return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
+                                capture_output=True, text=True).stdout)
+
+
+def narrate(part, text, voice, out):
+    """Speak `text` over `part`; hold the last frame if the narration runs longer than the picture."""
+    wav = out.replace(".mp4", ".wav")
+    subprocess.run(["piper", "-m", voice, "-f", wav, "--sentence-silence", "0.35"], input=text, text=True,
+                   check=True, capture_output=True)
+    total = max(dur(part), dur(wav) + 1.0)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", part, "-i", wav, "-filter_complex",
+                    f"[0:v]tpad=stop_mode=clone:stop_duration={total - dur(part) + 0.05:.2f},fps=30,format=yuv420p[v];"
+                    f"[1:a]adelay=400:all=1,apad[a]", "-map", "[v]", "-map", "[a]", "-t", f"{total:.2f}",
+                    "-c:v", "libx264", "-crf", "18", "-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-ac", "2", out], check=True)
+
+
 A, B, C = split_cast()
 parts = []
 def add(fn, *a, **kw):
@@ -113,25 +162,41 @@ add(term, B, "2 of 3 · after", "Fixed agent, same model, same incident",
      "Logs are grouped by pattern, so the model can read them.",
      "The diagnosis matches the known root cause.",
      "A follow-up turn joins the same Sentry conversation."])
-add(still, slide("s3", "A fixed run in Sentry", "Agent Activity: model calls and tool calls in order", "screenshots/crop/13-qwen3-fixed-trace.jpg",
+add(still, slide("s3", "A fixed run in Sentry", "Agent Activity: model calls and tool calls in order", "screenshots/sharp/13-qwen3-fixed-trace.png",
                  "The demo's incident in the benchmark, on qwen3:8b: four model calls, four tools, 6.35 s, correct."), 7)
 add(term, C, "3 of 3 · cheaper", "gemma4:e4b with thinking off",
     ["A different incident: an expired certificate.",
      "Correct in about one second.",
      "Across the benchmark, thinking off costs gemma4 one correct answer in 18 and uses a fifth of the energy."])
 add(still, slide("s5", "The fixes, as Sentry counts them", "Failed tool calls by release: 64, 42, 24, 16, 5",
-                 "screenshots/crop/18-failed-tool-calls-by-release.jpg",
+                 "screenshots/sharp/18-failed-tool-calls-by-release.png",
                  "Sentry Explore, tool spans that did not end ok, grouped by release. Each round of fixes is one release."), 8)
 add(still, slide("s6", "So it cannot come back silently", "A Sentry monitor opened an issue when the tools went missing",
-                 "screenshots/crop/20-monitor-fired.jpg",
+                 "screenshots/sharp/20-monitor-fired.png",
                  "Every model call span carries nightshift.tools_dropped. The monitor counts the spans where it is true."), 8)
 add(still, slide("s4", "Result", "13 of 72 correct before, 42 of 72 after three rounds", "figures/correct-by-version.png",
                  "4 local models × 6 incidents × 3 runs. Code, data and all Sentry screenshots: github.com/pyaroslav/nightshift"), 9)
 
-open(f"{TMP}/list.txt", "w").write("".join(f"file '{os.path.basename(p)}'\n" for p in parts))
-subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-i", f"{TMP}/list.txt", "-c:v", "libx264", "-crf", "20",
-                "-pix_fmt", "yuv420p", "-movflags", "+faststart", "demo/nightshift-walkthrough.mp4"], check=True)
-subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", "demo/nightshift-walkthrough.mp4", "-vf",
+assert len(parts) == len(NARRATION)
+
+
+def concat(files, out, audio):
+    open(f"{TMP}/list.txt", "w").write("".join(f"file '{os.path.basename(p)}'\n" for p in files))
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-i", f"{TMP}/list.txt", "-c:v", "libx264", "-crf", "20",
+                    "-pix_fmt", "yuv420p"] + (["-c:a", "aac", "-b:a", "128k"] if audio else ["-an"]) +
+                   ["-movflags", "+faststart", out], check=True)
+
+
+concat(parts, f"{TMP}/silent.mp4", False)
+subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", f"{TMP}/silent.mp4", "-vf",
                 "fps=5,scale=1000:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4",
                 "demo/nightshift-walkthrough.gif"], check=True)
-print("wrote demo/nightshift-walkthrough.mp4 and .gif")
+voice = os.environ.get("PIPER_VOICE")
+if voice:
+    spoken = []
+    for p, text in zip(parts, NARRATION):
+        out = p.replace("part", "say"); narrate(p, text, voice, out); spoken.append(out)
+    concat(spoken, "demo/nightshift-walkthrough.mp4", True)
+else:
+    os.replace(f"{TMP}/silent.mp4", "demo/nightshift-walkthrough.mp4")
+print("wrote demo/nightshift-walkthrough.gif and demo/nightshift-walkthrough.mp4", "(narrated)" if voice else "(silent)")

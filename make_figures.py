@@ -259,21 +259,20 @@ def snippet(name, box, scale):
 
 
 def hero():
-    """Side-by-side of the two model calls: the picture that carries the post."""
-    box = (326, 262, 1010, 712)
-    W, H, pad, head = 684, 450, 28, 86
-    canvas = Image.new("RGB", (W * 2 + pad * 3, H + head + pad), "white")
+    """The two model calls, stacked: the picture that carries the post."""
+    box, pad, head = (0, 110, 1400, 640), 40, 100
+    W, H = box[2] - box[0], box[3] - box[1]
+    canvas = Image.new("RGB", (W + pad * 2, (H + head) * 2 + pad), "white")
     d = ImageDraw.Draw(canvas)
-    for i, (name, title, tb) in enumerate((
-            ("03-mistral-call1-495-tokens", "Model call 1: 495 input tokens", (424, 411, 596, 438)),
-            ("04-mistral-call2-310-tokens", "Model call 2, one tool result later: 310", (424, 411, 610, 438)))):
-        x = pad + i * (W + pad)
-        im = Image.open(f"screenshots/{name}.jpg").convert("RGB")
-        ImageDraw.Draw(im).rounded_rectangle(tb, radius=6, outline=RED, width=4)
-        canvas.paste(im.crop(box), (x, head))
-        d.rectangle((x, head, x + W - 1, head + H - 1), outline="#cfcfcf", width=2)
-        d.text((x, 30), title, fill=INK, font=font(30))
-    canvas.save(f"{OUT}/hero-495-310.png")
+    for i, (name, title) in enumerate((
+            ("03-mistral-call1-495-tokens", "Model call 1: 495 input tokens"),
+            ("04-mistral-call2-310-tokens", "Model call 2, one tool result later: 310 input tokens"))):
+        y = i * (H + head)
+        im = Image.open(f"screenshots/sharp/{name}.png").convert("RGB").crop(box)
+        d.text((pad, y + 30), title, fill=INK, font=font(44))
+        canvas.paste(im, (pad, y + head))
+        d.rectangle((pad, y + head, pad + W - 1, y + head + H - 1), outline="#cfcfcf", width=2)
+    canvas.save(f"{OUT}/hero-495-310.png", optimize=True)
     print("wrote", f"{OUT}/hero-495-310.png")
 
 
@@ -308,12 +307,9 @@ def cover():
     d.text((90, 495), "The prompt got shorter.", fill="white", font=font(56))
     d.text((90, 610), "No error anywhere. Only the input token count showed it.", fill="#c9c4dc", font=font(36, False))
     d.text((90, 700), "4 local models · 6 incidents · 13 of 72 correct before, 42 after", fill="#a99cf5", font=font(34))
-    for i, (name, tb) in enumerate((("03-mistral-call1-495-tokens", (424, 411, 596, 438)),
-                                    ("04-mistral-call2-310-tokens", (424, 411, 610, 438)))):
-        im = Image.open(f"screenshots/{name}.jpg").convert("RGB")
-        ImageDraw.Draw(im).rounded_rectangle(tb, radius=6, outline=RED, width=3)
-        s = im.crop((330, 268, 760, 466))
-        s = s.resize((int(s.width * 1.6), int(s.height * 1.6)), Image.LANCZOS)
+    for i, name in enumerate(("03-mistral-call1-495-tokens", "04-mistral-call2-310-tokens")):
+        s = Image.open(f"screenshots/sharp/{name}.png").convert("RGB").crop((0, 130, 1150, 640))
+        s = s.resize((680, round(s.height * 680 / s.width)), Image.LANCZOS)
         x, y = 1240, 80 + i * 360
         d.rounded_rectangle((x - 8, y - 8, x + s.width + 8, y + s.height + 8), radius=14, fill="white")
         c.paste(s, (x, y))

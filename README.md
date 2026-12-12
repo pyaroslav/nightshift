@@ -12,9 +12,15 @@ An on-call triage agent that runs entirely on local open-weight models (Ollama),
 | ![Architecture](figures/architecture.png) | ![Correct diagnoses by version](figures/correct-by-version.png) |
 | ![Tool errors in Sentry, before and after](figures/tools-before-after.png) | ![Input tokens per model call](figures/token-drop.png) |
 
-`python make_figures.py` redraws every chart from `results/*.jsonl` and crops and annotates the Sentry
-screenshots; `python demo/build_video.py` cuts the walkthrough video. Both need `matplotlib`, `pillow`,
-`graphviz` and `ffmpeg` on the system Python.
+`python make_figures.py` redraws every chart from `results/*.jsonl` and builds the composite figures;
+`python demo/build_video.py` cuts the walkthrough GIF and video. Both need `matplotlib`, `pillow`, `graphviz`,
+`agg` and `ffmpeg` on the system Python.
+
+- `screenshots/sharp/` holds the Sentry views used in the write-up: full-resolution captures, cropped to the
+  panel that matters. `screenshots/*.jpg` and `screenshots/crop/` are the earlier full-window captures.
+- The video is narrated when `PIPER_VOICE` points at a [Piper](https://github.com/OHF-Voice/piper1-gpl) voice
+  model, for example `PIPER_VOICE=/path/to/en_US-ryan-high.onnx python demo/build_video.py`. The narration
+  text is in `demo/build_video.py`. The published video uses the `en_US-ryan-high` voice.
 
 
 An alert fires. Night Shift walks the service dependency graph, reads logs, metrics and deploys through seven
