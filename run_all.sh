@@ -10,6 +10,9 @@ done
 for v in baseline fixed-r3; do
   NIGHTSHIFT_SPAN_DUMP=runs/spans-heldout-$v.jsonl uv run python run_eval.py --variant $v --held-out --reps ${REPS:-3} --results-suffix=-heldout > runs/logs/heldout-$v.log 2>&1
 done
+# round 4: one more prompt rule, on the tuned incidents and on the held-out ones
+NIGHTSHIFT_SPAN_DUMP=runs/spans-fixed-r4.jsonl uv run python run_eval.py --variant fixed-r4 --reps ${REPS:-3} > runs/logs/fixed-r4.log 2>&1
+NIGHTSHIFT_SPAN_DUMP=runs/spans-heldout-fixed-r4.jsonl uv run python run_eval.py --variant fixed-r4 --held-out --reps ${REPS:-3} --results-suffix=-heldout > runs/logs/heldout-fixed-r4.log 2>&1
 NIGHTSHIFT_SPAN_DUMP=runs/spans-fixed-r3-nothink.jsonl uv run python run_eval.py --variant fixed-r3-nothink --reps ${REPS:-3} --models qwen3:8b gemma4:e4b > runs/logs/nothink.log 2>&1
 # one more pass per version in its own environment, for the tools_dropped monitor and chart
 for v in baseline fixed fixed-r3; do

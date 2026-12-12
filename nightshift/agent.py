@@ -50,6 +50,16 @@ The service named in the alert is usually only where the problem is visible. Wor
    explains it, deploy_id is "none".
 4. Call submit_diagnosis. Never answer in plain text before submit_diagnosis has been accepted."""
 
+# Round 4, from the traces of "fixed-r3": on the pool-exhaustion incident the models stopped at a starved client
+# or at the exhausted database, although the database's own log named the client using the connections up.
+# Rule 2 of PROMPT_V2 ("the deepest service whose own logs explain the failure") pointed them there.
+PROMPT_V3 = PROMPT_V2.replace(
+    "3. list_deploys",
+    """   A service that cannot get a connection, disk space, memory or quota is a victim: follow it to the shared
+   resource. If that resource ran out, the root cause is the client that is using it up, not the resource and
+   not the other clients it starves. Look for a log line that breaks usage down by client, then check that client.
+3. list_deploys""")
+
 VARIANTS = {
     "baseline": Variant("baseline"),
     # what the baseline traces led to: v2 tools, a procedure in the prompt, one nudge instead of a silent stop
@@ -61,6 +71,9 @@ VARIANTS = {
                         auto_reanchor=True, max_nudges=2),
     # round 3, from the traces of "fixed-r2": the smallest model repeated the same call up to 5 times
     "fixed-r3": Variant("fixed-r3", toolset="v3", system_prompt=PROMPT_V2, nudge_on_no_tool=True,
+                        auto_reanchor=True, max_nudges=2, dedupe_calls=True),
+    # round 4: one more rule in the prompt, about shared resources that run out
+    "fixed-r4": Variant("fixed-r4", toolset="v3", system_prompt=PROMPT_V3, nudge_on_no_tool=True,
                         auto_reanchor=True, max_nudges=2, dedupe_calls=True),
     # same as fixed-r3 with model "thinking" switched off, to see what the reasoning tokens buy
     "fixed-r3-nothink": Variant("fixed-r3-nothink", toolset="v3", system_prompt=PROMPT_V2, nudge_on_no_tool=True,
