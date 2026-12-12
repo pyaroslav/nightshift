@@ -7,7 +7,7 @@ An on-call triage agent that runs entirely on local open-weight models (Ollama),
 
 ![Summary of the finding](demo/nightshift-teaser.gif)
 
-Full narrated walkthrough (2 min 47 s): [demo/nightshift-walkthrough.mp4](demo/nightshift-walkthrough.mp4)
+Full narrated walkthrough (2 min 27 s): [demo/nightshift-walkthrough.mp4](demo/nightshift-walkthrough.mp4)
 
 | | |
 |---|---|
@@ -21,8 +21,8 @@ Full narrated walkthrough (2 min 47 s): [demo/nightshift-walkthrough.mp4](demo/n
 - `screenshots/sharp/` holds the Sentry views used in the write-up: full-resolution captures, cropped to the
   panel that matters. `screenshots/*.jpg` and `screenshots/crop/` are the earlier full-window captures.
 - The video is narrated when `PIPER_VOICE` points at a [Piper](https://github.com/OHF-Voice/piper1-gpl) voice
-  model, for example `PIPER_VOICE=/path/to/en_US-amy-medium.onnx python demo/build_video.py`. The narration
-  text is in `demo/build_video.py`. The published video uses the `en_US-amy-medium` voice from the Piper voices collection.
+  model, for example `PIPER_VOICE=voices/en_US-norman-medium.onnx python demo/build_video.py`. The narration
+  text is in `demo/build_video.py`. The published video uses the `en_US-norman-medium` voice from the Piper voices collection (its model card states public domain).
 
 
 An alert fires. Night Shift walks the service dependency graph, reads logs, metrics and deploys through seven
