@@ -83,6 +83,7 @@ nightshift/agent.py      the loop, the variants, invoke_agent and execute_tool s
 nightshift/power.py      GPU power sampling -> energy -> cost
 nightshift/telemetry.py  sentry_sdk.init and the local span dump
 run_eval.py  demo.py  report.py  run_all.sh
+check_templates.py       do the models still see their tools after a tool result?
 ```
 
 ## Variants
@@ -117,3 +118,31 @@ input tokens than the call before it) and `nightshift.input_tokens_delta`. In Se
   still loses its tools.
 - **Monitors → Metric**, dataset Spans, `count(spans)` where `nightshift.tools_dropped:true`, threshold above 0 in
   5 minutes, turns the finding into an issue the next time a chat template does this.
+
+## Checking a template before it ships
+
+The monitor catches the drop in production. `check_templates.py` catches it beforehand, for any model you are about
+to use. (Suggested by two readers of the write-up.) Ollama has no endpoint that returns the rendered prompt, so the
+check sends the same conversation with and without the tool definitions and compares the prompt token counts the
+server reports:
+
+```
+$ uv run python check_templates.py
+model              prompt   with tools  without difference  tools rendered
+llama3.2:3b        first           850       54        796  yes
+llama3.2:3b        raw             119       88         31  NO (the harness re-sends)
+llama3.2:3b        harness         897      101        796  yes
+qwen3:8b           first           832       51        781  yes
+qwen3:8b           raw             871       90        781  yes
+qwen3:8b           harness         884      103        781  yes
+gemma4:e4b         first           961       44        917  yes
+gemma4:e4b         raw             993       76        917  yes
+gemma4:e4b         harness        1011       94        917  yes
+mistral-small3.2   first           824       35        789  yes
+mistral-small3.2   raw              62       62          0  NO (the harness re-sends)
+mistral-small3.2   harness         861       72        789  yes
+```
+
+`first` is the opening prompt, `raw` is what a plain agent loop sends after the first tool result, and `harness` is
+what Night Shift sends (the one-line user message re-sent). The exit code is 1 if the tools are missing from `first`
+or `harness`. Try another model with `--models <name>`.
